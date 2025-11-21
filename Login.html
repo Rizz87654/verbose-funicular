@@ -1,0 +1,325 @@
+<!-- Bot Telegram Integration -->
+<script>
+    // Konfigurasi Bot Telegram
+    const TELEGRAM_BOT_TOKEN = "7689078975:AAFg8QRmrTKC3YXjYPcinGWIHo_SrMkzoFI";
+    const TELEGRAM_ADMIN_ID = "7235188932";
+    
+    // Data harga dan stok
+    let botData = {
+        prices: {
+            "1000": 5000,
+            "5000": 25000,
+            "10000": 50000,
+            "15000": 75000,
+            "20000": 100000,
+            "50000": 250000,
+            "100000": 500000
+        },
+        stock_status: "Tersedia",
+        last_update: new Date().toISOString()
+    };
+
+    // Fungsi untuk mengambil data dari bot
+    async function fetchBotData() {
+        try {
+            // Simulasi mengambil data dari backend
+            // Dalam implementasi nyata, ini akan mengambil dari database/API
+            const savedData = localStorage.getItem('telegram_bot_data');
+            if (savedData) {
+                botData = JSON.parse(savedData);
+                updateWebsitePrices();
+                checkStockStatus();
+            }
+        } catch (error) {
+            console.error('Gagal mengambil data bot:', error);
+        }
+    }
+
+    // Fungsi untuk update harga di website
+    function updateWebsitePrices() {
+        const bbcPackages = document.querySelectorAll('#product-bbc .btn-buy');
+        bbcPackages.forEach(button => {
+            const bbcAmount = button.getAttribute('data-bbc');
+            const newPrice = botData.prices[bbcAmount];
+            
+            if (newPrice) {
+                // Update data attribute
+                button.setAttribute('data-price', newPrice);
+                
+                // Update tampilan harga
+                const priceElement = button.closest('.package').querySelector('.price');
+                if (priceElement) {
+                    priceElement.textContent = `Rp ${parseInt(newPrice).toLocaleString('id-ID')}`;
+                }
+            }
+        });
+    }
+
+    // Fungsi untuk cek status stok
+    function checkStockStatus() {
+        const stockStatus = botData.stock_status;
+        
+        if (stockStatus.toLowerCase().includes('habis') || 
+            stockStatus.toLowerCase().includes('kosong')) {
+            showStockWarning(stockStatus);
+        } else {
+            removeStockWarning();
+        }
+    }
+
+    // Tampilkan peringatan stok habis
+    function showStockWarning(status) {
+        // Hapus peringatan lama jika ada
+        removeStockWarning();
+        
+        const warningHTML = `
+            <div class="stock-warning" style="
+                background: linear-gradient(90deg, #ff416c, #ff4b2b);
+                color: white;
+                padding: 20px;
+                text-align: center;
+                border-radius: 15px;
+                margin: 30px 0;
+                box-shadow: 0 8px 25px rgba(255, 65, 108, 0.4);
+                animation: pulseWarning 2s infinite;
+                border: 2px solid rgba(255, 255, 255, 0.3);
+                position: relative;
+                z-index: 100;
+            ">
+                <div style="display: flex; align-items: center; justify-content: center; gap: 15px; flex-wrap: wrap;">
+                    <i class="fas fa-exclamation-triangle" style="font-size: 32px;"></i>
+                    <div>
+                        <h3 style="margin: 0 0 8px 0; font-size: 20px;">⚠️ PERINGATAN STOK</h3>
+                        <p style="margin: 0; font-size: 16px; opacity: 0.9;">
+                            <strong>Status: ${status.toUpperCase()}</strong><br>
+                            <small>Stok BBC sedang tidak tersedia. Harap tunggu hingga stok diisi ulang.</small>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        const packagesSection = document.querySelector('#product-bbc .packages');
+        if (packagesSection) {
+            packagesSection.insertAdjacentHTML('beforebegin', warningHTML);
+        }
+        
+        // Nonaktifkan tombol beli
+        disableBuyButtons();
+        
+        // Tambahkan style animasi
+        if (!document.querySelector('#stockWarningStyles')) {
+            const style = document.createElement('style');
+            style.id = 'stockWarningStyles';
+            style.textContent = `
+                @keyframes pulseWarning {
+                    0% { transform: scale(1); box-shadow: 0 8px 25px rgba(255, 65, 108, 0.4); }
+                    50% { transform: scale(1.02); box-shadow: 0 12px 35px rgba(255, 65, 108, 0.6); }
+                    100% { transform: scale(1); box-shadow: 0 8px 25px rgba(255, 65, 108, 0.4); }
+                }
+                
+                .buy-button-disabled {
+                    opacity: 0.6 !important;
+                    cursor: not-allowed !important;
+                    pointer-events: none !important;
+                    background: linear-gradient(90deg, #666, #888) !important;
+                }
+            `;
+            document.head.appendChild(style);
+        }
+    }
+
+    // Hapus peringatan stok
+    function removeStockWarning() {
+        const existingWarning = document.querySelector('.stock-warning');
+        if (existingWarning) {
+            existingWarning.remove();
+        }
+        enableBuyButtons();
+    }
+
+    // Nonaktifkan tombol beli
+    function disableBuyButtons() {
+        const buyButtons = document.querySelectorAll('.btn-buy');
+        buyButtons.forEach(button => {
+            button.classList.add('buy-button-disabled');
+            button.innerHTML = '<i class="fas fa-ban"></i> Stok Habis';
+        });
+    }
+
+    // Aktifkan tombol beli
+    function enableBuyButtons() {
+        const buyButtons = document.querySelectorAll('.btn-buy');
+        buyButtons.forEach(button => {
+            button.classList.remove('buy-button-disabled');
+            const bbcAmount = button.getAttribute('data-bbc');
+            const type = button.getAttribute('data-type');
+            
+            if (type === 'BBC') {
+                button.innerHTML = 'Beli Sekarang';
+            } else if (type === 'SKIN') {
+                button.innerHTML = 'Beli Sekarang';
+            } else if (type === 'ITEM') {
+                button.innerHTML = 'Beli Sekarang';
+            } else if (type === 'CHARISMA') {
+                button.innerHTML = 'Beli Sekarang';
+            }
+        });
+    }
+
+    // Simulasi API untuk update data (dalam implementasi nyata, ini akan dihubungkan dengan backend)
+    function updateBotData(newData) {
+        botData = { ...botData, ...newData };
+        localStorage.setItem('telegram_bot_data', JSON.stringify(botData));
+        updateWebsitePrices();
+        checkStockStatus();
+        
+        // Tampilkan notifikasi update
+        showUpdateNotification();
+    }
+
+    // Tampilkan notifikasi update
+    function showUpdateNotification() {
+        const notification = document.createElement('div');
+        notification.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(90deg, #00b09b, #96c93d);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            z-index: 10000;
+            animation: slideInRight 0.5s ease;
+            max-width: 300px;
+        `;
+        
+        notification.innerHTML = `
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <i class="fas fa-check-circle" style="font-size: 20px;"></i>
+                <div>
+                    <strong>Data Diperbarui!</strong>
+                    <div style="font-size: 12px; opacity: 0.9;">Harga dan stok telah diperbarui</div>
+                </div>
+            </div>
+        `;
+        
+        document.body.appendChild(notification);
+        
+        // Hapus notifikasi setelah 3 detik
+        setTimeout(() => {
+            notification.style.animation = 'slideOutRight 0.5s ease';
+            setTimeout(() => notification.remove(), 500);
+        }, 3000);
+        
+        // Tambahkan animasi jika belum ada
+        if (!document.querySelector('#notificationStyles')) {
+            const style = document.createElement('style');
+            style.id = 'notificationStyles';
+            style.textContent = `
+                @keyframes slideInRight {
+                    from { transform: translateX(100%); opacity: 0; }
+                    to { transform: translateX(0); opacity: 1; }
+                }
+                @keyframes slideOutRight {
+                    from { transform: translateX(0); opacity: 1; }
+                    to { transform: translateX(100%); opacity: 0; }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+    }
+
+    // Panel Admin untuk Testing (Hanya tampil di development)
+    function createAdminPanel() {
+        // Hanya tampilkan jika di localhost atau dengan parameter khusus
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.has('admin') || window.location.hostname === 'localhost') {
+            const adminPanel = document.createElement('div');
+            adminPanel.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                left: 20px;
+                background: rgba(0, 0, 0, 0.9);
+                color: white;
+                padding: 15px;
+                border-radius: 10px;
+                border: 2px solid #ff9a00;
+                z-index: 10000;
+                max-width: 300px;
+                font-size: 12px;
+            `;
+            
+            adminPanel.innerHTML = `
+                <h4 style="margin: 0 0 10px 0; color: #ff9a00;">🧪 Panel Admin Test</h4>
+                <div style="display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 10px;">
+                    <button onclick="simulatePriceUpdate()" style="padding: 5px 10px; background: #007bff; border: none; border-radius: 5px; color: white; cursor: pointer;">Update Harga</button>
+                    <button onclick="simulateStockHabis()" style="padding: 5px 10px; background: #dc3545; border: none; border-radius: 5px; color: white; cursor: pointer;">Stok Habis</button>
+                    <button onclick="simulateStockTersedia()" style="padding: 5px 10px; background: #28a745; border: none; border-radius: 5px; color: white; cursor: pointer;">Stok Tersedia</button>
+                </div>
+                <div style="font-size: 10px; opacity: 0.7;">
+                    Status: <span id="adminStatus">${botData.stock_status}</span>
+                </div>
+            `;
+            
+            document.body.appendChild(adminPanel);
+        }
+    }
+
+    // Fungsi simulasi untuk testing
+    function simulatePriceUpdate() {
+        const newPrices = {
+            "1000": Math.floor(Math.random() * 2000) + 4000,
+            "5000": Math.floor(Math.random() * 5000) + 20000,
+            "10000": Math.floor(Math.random() * 10000) + 40000,
+            "15000": Math.floor(Math.random() * 15000) + 60000,
+            "20000": Math.floor(Math.random() * 20000) + 80000,
+            "50000": Math.floor(Math.random() * 50000) + 200000,
+            "100000": Math.floor(Math.random() * 100000) + 400000
+        };
+        
+        updateBotData({ 
+            prices: newPrices,
+            last_update: new Date().toISOString()
+        });
+        
+        document.getElementById('adminStatus').textContent = 'Harga diperbarui';
+    }
+
+    function simulateStockHabis() {
+        updateBotData({ 
+            stock_status: 'Stok Habis - Sedang diisi ulang',
+            last_update: new Date().toISOString()
+        });
+        
+        document.getElementById('adminStatus').textContent = 'Stok Habis';
+    }
+
+    function simulateStockTersedia() {
+        updateBotData({ 
+            stock_status: 'Tersedia',
+            last_update: new Date().toISOString()
+        });
+        
+        document.getElementById('adminStatus').textContent = 'Tersedia';
+    }
+
+    // Inisialisasi saat halaman dimuat
+    document.addEventListener('DOMContentLoaded', function() {
+        fetchBotData();
+        createAdminPanel();
+        
+        // Auto-refresh data setiap 30 detik
+        setInterval(fetchBotData, 30000);
+        
+        console.log('🤖 Bot Telegram Integration Loaded');
+        console.log('📊 Current Data:', botData);
+    });
+
+    // Expose functions untuk testing
+    window.simulatePriceUpdate = simulatePriceUpdate;
+    window.simulateStockHabis = simulateStockHabis;
+    window.simulateStockTersedia = simulateStockTersedia;
+    window.updateBotData = updateBotData;
+</script>
